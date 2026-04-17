@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>波形ジェネレータ</title>
+<style>
+  body {
+    font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: #1e1e2e;
+    color: #eee;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  .container {
+    background: #2a2a3e;
+    padding: 40px 50px;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    width: 600px;
+    text-align: center;
+  }
+  h1 {
+    margin-top: 0;
+    font-size: 1.5em;
+    letter-spacing: 0.05em;
+  }
+  .freq-display {
+    font-size: 3em;
+    font-weight: bold;
+    color: #7fd4ff;
+    margin: 20px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .freq-unit {
+    font-size: 0.5em;
+    color: #aaa;
+    margin-left: 8px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: linear-gradient(to right, #3a3a5e, #5a5a8e);
+    border-radius: 4px;
+    outline: none;
+    margin: 20px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #7fd4ff;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #7fd4ff;
+    cursor: pointer;
+    border: none;
+  }
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    color: #888;
+    font-size: 0.9em;
+    margin-top: -10px;
+  }
+  .controls {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-top: 25px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  button {
+    padding: 12px 30px;
+    font-size: 1.1em;
+    background: #7fd4ff;
+    color: #1e1e2e;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+  }
+  button:hover { background: #9fe0ff; }
+  button.stop {
+    background: #ff7f9f;
+  }
+  button.stop:hover { background: #ff9fb5; }
+  .volume {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #ccc;
+  }
+  .volume input[type="range"] {
+    width: 120px;
+    margin: 0;
+  }
+  .note {
+    margin-top: 20px;
+    font-size: 0.85em;
+    color: #888;
+    line-height: 1.6;
+  }
+  .freq-input {
+    margin-top: 10px;
+  }
+  .freq-input input {
+    width: 100px;
+    padding: 6px;
+    font-size: 1em;
+    background: #1e1e2e;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 6px;
+    text-align: right;
+  }
+  .wave-toggle {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .wave-toggle label {
+    flex: 1;
+    max-width: 150px;
+    padding: 10px 8px;
+    background: #1e1e2e;
+    border: 2px solid #444;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .wave-toggle label:hover {
+    border-color: #6a6aa0;
+  }
+  .wave-toggle input[type="radio"] {
+    display: none;
+  }
+  .wave-toggle input[type="radio"]:checked + .wave-thumb-wrap {
+    color: #7fd4ff;
+  }
+  .wave-toggle label:has(input:checked) {
+    border-color: #7fd4ff;
+    background: #33334a;
+  }
+  .wave-thumb-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #ccc;
+    font-size: 0.95em;
+  }
+  .wave-thumb-wrap svg {
+    width: 80px;
+    height: 32px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>波形ジェネレータ (20Hz – 20,000Hz)</h1>
+    <div class="freq-display">
+      <span id="freqValue">1000</span><span class="freq-unit">Hz</span>
+    </div>
+    <input type="range" id="freqSlider" min="0" max="1000" value="586" step="1">
+    <div class="range-labels">
+      <span>20 Hz</span>
+      <span>200 Hz</span>
+      <span>2,000 Hz</span>
+      <span>20,000 Hz</span>
+    </div>
+    <div class="freq-input">
+      数値入力: <input type="number" id="freqInput" min="20" max="20000" step="1" value="1000"> Hz
+    </div>
+    <div class="wave-toggle" role="radiogroup" aria-label="波形">
+      <label>
+        <input type="radio" name="wave" value="sine" checked>
+        <span class="wave-thumb-wrap">
+          <svg viewBox="0 0 80 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M 2 16 Q 12 0, 20 16 T 40 16 T 60 16 T 78 16"/>
+          </svg>
+          <span>サイン波</span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="wave" value="square">
+        <span class="wave-thumb-wrap">
+          <svg viewBox="0 0 80 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter" stroke-linecap="square">
+            <path d="M 2 28 L 2 4 L 22 4 L 22 28 L 42 28 L 42 4 L 62 4 L 62 28 L 78 28"/>
+          </svg>
+          <span>矩形波</span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="wave" value="triangle">
+        <span class="wave-thumb-wrap">
+          <svg viewBox="0 0 80 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M 2 16 L 12 4 L 32 28 L 52 4 L 72 28 L 78 22"/>
+          </svg>
+          <span>三角波</span>
+        </span>
+      </label>
+    </div>
+    <div class="controls">
+      <button id="playBtn">▶ 再生</button>
+      <button id="stopBtn" class="stop">■ 停止</button>
+      <div class="volume">
+        音量 <input type="range" id="volSlider" min="0" max="100" value="30">
+        <span id="volValue">30</span>%
+      </div>
+    </div>
+    <p class="note">
+      ※ スライダーは対数スケールで周波数を変化させます。<br>
+      ※ 大きな音量での高周波再生はスピーカーや聴覚を損なう恐れがあります。音量を小さくしてからお使いください。
+    </p>
+  </div>
+
+<script>
+  const MIN_F = 20;
+  const MAX_F = 20000;
+  const SLIDER_MAX = 1000;
+
+  let audioCtx = null;
+  let oscillator = null;
+  let gainNode = null;
+  let isPlaying = false;
+
+  const freqSlider = document.getElementById('freqSlider');
+  const freqValue = document.getElementById('freqValue');
+  const freqInput = document.getElementById('freqInput');
+  const volSlider = document.getElementById('volSlider');
+  const volValue = document.getElementById('volValue');
+  const playBtn = document.getElementById('playBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const waveRadios = document.querySelectorAll('input[name="wave"]');
+
+  function currentWave() {
+    const r = document.querySelector('input[name="wave"]:checked');
+    return r ? r.value : 'sine';
+  }
+
+  waveRadios.forEach(r => {
+    r.addEventListener('change', () => {
+      if (oscillator) oscillator.type = currentWave();
+    });
+  });
+
+  function sliderToFreq(pos) {
+    const ratio = pos / SLIDER_MAX;
+    return MIN_F * Math.pow(MAX_F / MIN_F, ratio);
+  }
+  function freqToSlider(f) {
+    const ratio = Math.log(f / MIN_F) / Math.log(MAX_F / MIN_F);
+    return Math.round(ratio * SLIDER_MAX);
+  }
+  function formatFreq(f) {
+    if (f >= 1000) return (f / 1000).toFixed(2) + ' k';
+    return Math.round(f).toString();
+  }
+
+  function updateFreqDisplay(f) {
+    freqValue.textContent = Math.round(f).toLocaleString();
+    freqInput.value = Math.round(f);
+  }
+
+  function currentFreq() {
+    return sliderToFreq(parseInt(freqSlider.value, 10));
+  }
+
+  function currentGain() {
+    return parseInt(volSlider.value, 10) / 100 * 0.5;
+  }
+
+  freqSlider.addEventListener('input', () => {
+    const f = currentFreq();
+    updateFreqDisplay(f);
+    if (oscillator) {
+      oscillator.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.01);
+    }
+  });
+
+  freqInput.addEventListener('change', () => {
+    let f = parseFloat(freqInput.value);
+    if (isNaN(f)) f = 1000;
+    f = Math.max(MIN_F, Math.min(MAX_F, f));
+    freqSlider.value = freqToSlider(f);
+    updateFreqDisplay(f);
+    if (oscillator) {
+      oscillator.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.01);
+    }
+  });
+
+  volSlider.addEventListener('input', () => {
+    volValue.textContent = volSlider.value;
+    if (gainNode) {
+      gainNode.gain.setTargetAtTime(currentGain(), audioCtx.currentTime, 0.02);
+    }
+  });
+
+  playBtn.addEventListener('click', () => {
+    if (isPlaying) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    oscillator = audioCtx.createOscillator();
+    gainNode = audioCtx.createGain();
+    oscillator.type = currentWave();
+    oscillator.frequency.value = currentFreq();
+    gainNode.gain.value = 0;
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    oscillator.start();
+    gainNode.gain.setTargetAtTime(currentGain(), audioCtx.currentTime, 0.02);
+    isPlaying = true;
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (!isPlaying) return;
+    gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+    const osc = oscillator;
+    setTimeout(() => { try { osc.stop(); } catch(e) {} }, 100);
+    oscillator = null;
+    gainNode = null;
+    isPlaying = false;
+  });
+
+  updateFreqDisplay(currentFreq());
+</script>
+</body>
+</html>
